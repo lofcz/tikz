@@ -9,6 +9,10 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
     },
+    "./inspect": {
+      "types": "./src/inspect.d.ts",
+      "default": "./dist/inspect.js"
+    },
     "./deploy": {
       "types": "./src/deploy.d.ts",
       "default": "./src/deploy.js"

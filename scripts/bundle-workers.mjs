@@ -13,7 +13,9 @@ await mkdir(new URL('../dist', import.meta.url), { recursive: true });
 const shared = { bundle: true, format: 'esm', minify: false, sourcemap: false, legalComments: 'none', external: ['../runtime/dist/index.js'], logLevel: 'warning', absWorkingDir: root };
 const built = await build({ ...shared, metafile: true, entryPoints: ['src/worker.js'], outfile: 'dist/worker.js', platform: 'node', target: 'node22' });
 await build({ ...shared, entryPoints: ['src/browser-worker.js'], outfile: 'dist/browser-worker.js', platform: 'browser', target: 'es2022', minify: true });
-console.log('Bundled dist/worker.js and dist/browser-worker.js');
+// Host-side source checks (@lofcz/tikz/inspect): the parser is bundled, as in the workers.
+await build({ ...shared, entryPoints: ['src/inspect.js'], outfile: 'dist/inspect.js', platform: 'node', target: 'node22' });
+console.log('Bundled dist/worker.js, dist/browser-worker.js and dist/inspect.js');
 
 const packages = new Map();
 for (const input of Object.keys(built.metafile.inputs).filter(path => path.startsWith('node_modules/'))) {

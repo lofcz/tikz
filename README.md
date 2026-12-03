@@ -85,6 +85,16 @@ when compilation needs them. An ordinary picture does not download their macros.
 The package archives are pinned to TeX Live 2025 with SHA-256 checksums in
 `scripts/data/extra-packages.json`, matching the engine's LaTeX format.
 
+### Is it a picture?
+
+`hasTikzPicture(source)` from `@lofcz/tikz/inspect` answers with the same parser, without starting the renderer. Placeholder text a model wrote into an optional TikZ field (`" "`, `"n/a"`, an empty fence, a comment) is `false`; a picture with malformed TeX is `true`, so its author still gets the compiler diagnostic. `TikzSourceError` carries the same verdict as `reason`: `'empty'`, `'no-picture'` or `'syntax'`.
+
+```js
+import { hasTikzPicture } from '@lofcz/tikz/inspect';
+hasTikzPicture('n/a');                  // false
+hasTikzPicture(String.raw`\draw (0,0)--(1,1);`); // true
+```
+
 ## Browser rendering
 
 Compile locally in a dedicated Web Worker:

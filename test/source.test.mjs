@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanInput, describeTikzFailure, hoistFontColors, prepareTikzDocument, prepareTikzSource, definedMacroNames, repairNodeText, TikzSourceError } from '../src/source.js';
 import { renderTikz } from '../src/index.js';
+import { hasTikzPicture } from '../src/inspect.js';
 
 const squash = text => text.replace(/\s+/g, ' ').replace(/(\\begin\{tikzpicture\}) /g, '$1').replace(/ (\\end\{tikzpicture\})/g, '$1').trim();
 const body = source => squash(prepareTikzSource(source).split('\\begin{document}\n')[1].replace(/\n\\end\{document\}$/, ''));
@@ -90,6 +91,18 @@ test('rejects what cannot become a picture with a clear message', () => {
   assert.throws(() => prepareTikzSource(''), TikzSourceError);
   assert.throws(() => prepareTikzSource('% nothing here'), /No picture found/);
   assert.throws(() => prepareTikzSource(String.raw`\begin{tikzpicture}\node {A;\end{tikzpicture}`), /Unbalanced braces/);
+});
+
+test('tells placeholder text from a picture', () => {
+  // Filler a model wrote into an optional TikZ field of a document task.
+  for (const filler of [' ', 'n/a', 'none', 'null', '```', '% none', String.raw`\textbf{n/a}`, undefined, null])
+    assert.equal(hasTikzPicture(filler), false, JSON.stringify(filler));
+  for (const picture of [String.raw`\draw (0,0)--(1,1);`, String.raw`\begin{tikzpicture}\node {A};\end{tikzpicture}`, '```latex\n\\begin{tikzpicture}\\node{A};\\end{tikzpicture}\n```'])
+    assert.equal(hasTikzPicture(picture), true, picture);
+  // Malformed pictures stay pictures, so the compiler diagnostic reaches their author.
+  assert.equal(hasTikzPicture(String.raw`\begin{tikzpicture}\node {A;\end{tikzpicture}`), true);
+  assert.equal(new TikzSourceError('x').reason, 'syntax');
+  assert.throws(() => prepareTikzSource('n/a'), error => error.reason === 'no-picture');
 });
 
 test('describes TeX failures from the log', () => {

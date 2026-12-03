@@ -22,6 +22,10 @@ try {
   run('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', join(temp, pack.filename)], consumer);
   await writeFile(join(consumer, 'deploy.mjs'), `import {copyTikzAssets} from '@lofcz/tikz/deploy'; await copyTikzAssets(${JSON.stringify(deployed)});`);
   run(process.execPath, ['deploy.mjs'], consumer);
+  // The inspect entry runs from the installed tarball alone (no devDependencies).
+  await writeFile(join(consumer, 'inspect.mjs'), String.raw`import {hasTikzPicture} from '@lofcz/tikz/inspect';
+if (hasTikzPicture('n/a') || !hasTikzPicture('\\draw (0,0)--(1,1);')) throw new Error('Invalid inspect');`);
+  run(process.execPath, ['inspect.mjs'], consumer);
   // Simulate a bundler relocating our entry into the function's code. Asset
   // lookup must resolve its local package, not use import.meta.url-relative WASM.
   await cp(join(consumer, 'node_modules/@lofcz/tikz/src/index.js'), join(deployed, 'bundled-entry.mjs'));

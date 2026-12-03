@@ -21,9 +21,13 @@ import { recoverGeneratedSyntax } from './recover.js';
 
 export const DEFAULT_LIBRARIES = ['calc', 'intersections', 'angles', 'quotes', 'arrows.meta', 'positioning'];
 
-/** Thrown before compilation when no picture can be made from the input. */
+/**
+ * Thrown before compilation when no picture can be made from the input.
+ * `reason`: 'empty' (nothing after cleanup), 'no-picture' (TeX or prose with nothing to draw),
+ * 'syntax' (a picture whose source is malformed).
+ */
 export class TikzSourceError extends Error {
-  constructor(message) { super(message); this.name = 'TikzSourceError'; }
+  constructor(message, reason = 'syntax') { super(message); this.name = 'TikzSourceError'; this.reason = reason; }
 }
 
 const parsers = new Map();
@@ -973,7 +977,7 @@ function formatNumbers(root) {
  */
 export function prepareTikzDocument(code) {
   const cleaned = recoverGeneratedSyntax(cleanInput(code));
-  if (!cleaned) throw new TikzSourceError('TikZ source is empty.');
+  if (!cleaned) throw new TikzSourceError('TikZ source is empty.', 'empty');
   const state = {
     packages: new Map(), libraries: new Set(DEFAULT_LIBRARIES), pgfplotsLibraries: new Set(), gdLibraries: new Set(),
     unavailable: new Set(), droppedLibraries: new Set(), shims: new Set(), statements: [], compat: false,
@@ -982,7 +986,7 @@ export function prepareTikzDocument(code) {
   // 1. Structure: preamble statements and the body.
   const excluded = definedMacroNames(cleaned);
   const { preamble, body } = structure(cleaned, excluded);
-  if (!printRaw(body).trim()) throw new TikzSourceError('No picture found: add a \\begin{tikzpicture}…\\end{tikzpicture} block.');
+  if (!printRaw(body).trim()) throw new TikzSourceError('No picture found: add a \\begin{tikzpicture}…\\end{tikzpicture} block.', 'no-picture');
   for (const statement of preamble) absorbStatement(state, statement);
 
   // 2. Reuse the parsed AST: wrapping paths does not require reparsing LaTeX.
